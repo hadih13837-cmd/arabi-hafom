@@ -303,6 +303,30 @@ function renderQuestion() {
             <div class="gender-box male-box" data-gender="m" onclick="clickGenderBox('m')"><div class="gender-box-title">هَذَا (مذکر) ♂️</div><div class="gender-box-items" id="gender-box-m"></div></div>
             <div class="gender-box female-box" data-gender="f" onclick="clickGenderBox('f')"><div class="gender-box-title">هَذِهِ (مؤنث) ♀️</div><div class="gender-box-items" id="gender-box-f"></div></div>
         </div>`;
+        
+    }
+        else if (q.type === 'drag-custom') {
+        html += `<div class="question-text"><div class="question-type-icon ${iconData.class}">${iconData.svg}</div><div class="question-text-text">${q.question}</div></div>`;
+        
+        html += `<div class="drag-guide-text">روی یک کلمه بزن، بعد روی کادر مورد نظر بزن تا اونجا بره.</div>`;
+        
+        const shuffledWords = shuffleArray([...q.words]);
+        dragGenderItems = shuffledWords.map((w, i) => ({ text: w.text, gender: w.box, uniqueId: 'gword_' + i }));
+        
+        html += `<div class="gender-words-pool" id="gender-words-pool">`;
+        dragGenderItems.forEach((item) => {
+            html += `<div class="gender-word-item" data-unique-id="${item.uniqueId}" onclick="clickGenderWord(this, '${item.uniqueId}')">${item.text}</div>`;
+        });
+        html += `</div>`;
+        
+        html += `<div class="gender-boxes-container">`;
+        q.boxes.forEach(box => {
+            html += `<div class="gender-box custom-box" style="background: ${box.color}; border: 3px dashed ${box.borderColor};" data-gender="${box.id}" onclick="clickGenderBox('${box.id}')">
+                <div class="gender-box-title" style="color: ${box.textColor};">${box.title}</div>
+                <div class="gender-box-items" id="gender-box-${box.id}"></div>
+            </div>`;
+        });
+        html += `</div>`;
     }
     else if (q.type === 'fill-multiple') {
         html += `<div class="question-text"><div class="question-type-icon ${iconData.class}">${iconData.svg}</div><div class="question-text-text">${q.question}</div></div>`;
@@ -1104,6 +1128,36 @@ function checkAnswer() {
             }
         } else {
             showModal('توجه', 'لطفاً همه کلمات را در کادر درست قرار بده.', '⚠️');
+            return;
+        }
+    }
+        else if (q.type === 'drag-custom') {
+        const placedEls = document.querySelectorAll('.gender-word-placed');
+        const allPlaced = placedEls.length === q.words.length;
+        if (allPlaced) {
+            let allCorrect = true;
+            dragGenderItems.forEach(item => {
+                const placedEl = Array.from(placedEls).find(el => el.dataset.uniqueId === item.uniqueId);
+                if (!placedEl) { allCorrect = false; return; }
+                if (placedEl.dataset.gender !== item.gender) allCorrect = false; 
+            });
+            if (allCorrect) {
+                isCorrect = true;
+                answerGiven = true;
+            } else {
+                showModal('خطا', 'بعضی کلمات در جدول اشتباه قرار گرفتن. دوباره تلاش کن.', '❌');
+                placedEls.forEach(placedEl => {
+                    const item = dragGenderItems.find(it => it.uniqueId === placedEl.dataset.uniqueId);
+                    if (item && placedEl.dataset.gender !== item.gender) {
+                        placedEl.remove();
+                        const wEl = document.querySelector(`.gender-word-item[data-unique-id="${item.uniqueId}"]`);
+                        if (wEl) { wEl.classList.remove('placed'); wEl.style.display = ''; }
+                    }
+                });
+                return;
+            }
+        } else {
+            showModal('توجه', 'لطفاً همه کلمات را در جدول درست قرار بده.', '⚠️');
             return;
         }
     }
