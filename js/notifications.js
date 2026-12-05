@@ -1,6 +1,6 @@
 // ============================================================
-// notifications.js — نسخه ۲۲.۰.۰
-// رفع باگ‌های پیام، نشانگرها، صدا و رفرش خودکار
+// notifications.js — نسخه ۲۴.۰.۰
+// رفع کامل مشکلات نمایش نوتیفیکیشن تکالیف، کلیپ‌ها و جزوه‌ها
 // ============================================================
 
 const MESSAGES_CACHE_DURATION = 1800000;
@@ -58,11 +58,8 @@ async function markAllAsSeenForReturningUser() {
             if (personalMsgs && personalMsgs.length > 0) {
                 const seenChat = personalMsgs.map(m => m.message_id);
                 localStorage.setItem('seenChatMessages', JSON.stringify(seenChat));
-                console.log('✅ چت seen شد:', seenChat.length);
             }
-        } catch (e) { 
-            console.warn('خطا در چت:', e); 
-        }
+        } catch (e) {}
         
         // پیام کلاسی
         try {
@@ -76,11 +73,8 @@ async function markAllAsSeenForReturningUser() {
             if (classMsgs && classMsgs.length > 0) {
                 const seenClass = classMsgs.map(m => m.message_id);
                 localStorage.setItem('seenClassMessages', JSON.stringify(seenClass));
-                console.log('✅ پیام کلاسی seen شد:', seenClass.length);
             }
-        } catch (e) { 
-            console.warn('خطا در کلاسی:', e); 
-        }
+        } catch (e) {}
         
         // تکالیف
         try {
@@ -90,10 +84,7 @@ async function markAllAsSeenForReturningUser() {
             const seenLessons = lessons.map(l => l.id);
             localStorage.setItem('seenLessonsForNotif', JSON.stringify(seenLessons));
             localStorage.setItem('seenLessons', JSON.stringify(seenLessons));
-            console.log('✅ تکالیف seen شد:', seenLessons.length);
-        } catch (e) { 
-            console.warn('خطا در تکالیف:', e); 
-        }
+        } catch (e) {}
         
         // جزوه‌ها
         try {
@@ -102,13 +93,10 @@ async function markAllAsSeenForReturningUser() {
             const items = data.items || [];
             const seenJozve = items.map(item => item.id);
             localStorage.setItem('seenJozveIds', JSON.stringify(seenJozve));
-            console.log('✅ جزوه‌ها seen شد:', seenJozve.length);
-        } catch (e) { 
-            console.warn('خطا در جزوه:', e); 
-        }
+        } catch (e) {}
         
         // سایر flags
-        localStorage.setItem('seenVideos', JSON.stringify(['video_1', 'video_2']));
+        localStorage.setItem('seenVideos', JSON.stringify(['video_1', 'video_2', 'video_3', 'video_4']));
         localStorage.setItem('dismissedNewMessageNotif', 'true');
         localStorage.setItem('dismissedNewJozveNotif', 'true');
         
@@ -239,7 +227,6 @@ function computeBadgeFromLocal() {
 // 🆕 آپدیت نشانگرهای صفحه پیام‌ها (تب‌ها)
 // ============================================================
 function updateStudentMessageBadges() {
-    // ۱. چک کردن پیام‌های کلاسی خونده نشده
     const cachedClass = getCachedData('studentClassMessagesCache') || [];
     const seenClass = JSON.parse(localStorage.getItem('seenClassMessages') || '[]');
     const unreadClass = cachedClass.filter(m => !seenClass.includes(m.message_id)).length;
@@ -254,7 +241,6 @@ function updateStudentMessageBadges() {
         }
     }
 
-    // ۲. چک کردن چت شخصی خونده نشده
     const studentId = localStorage.getItem('studentUUID');
     const cachedChat = getCachedData('studentChatCache_' + studentId) || [];
     const seenChat = JSON.parse(localStorage.getItem('seenChatMessages') || '[]');
@@ -270,7 +256,6 @@ function updateStudentMessageBadges() {
         }
     }
 
-    // ۳. آپدیت بج کل FAB (آیکون نارنجی)
     if (typeof updateBadgeImmediately === 'function') {
         updateBadgeImmediately();
     }
@@ -319,26 +304,24 @@ function setCachedData(key, data) {
         localStorage.setItem(key, JSON.stringify({ data: data, timestamp: Date.now() }));
     } catch (e) {}
 }
+
 // ============================================================
 // 🆕 توابع مربوط به تب‌های پیام دانش‌آموز
 // ============================================================
 
 function switchStudentMessagesTab(tabName) {
-    // ۱. تغییر ظاهر دکمه‌ها
     document.querySelectorAll('.student-messages-tab').forEach(tab => {
         tab.classList.remove('active');
     });
     const activeTabBtn = document.querySelector(`.student-messages-tab[data-tab="${tabName}"]`);
     if (activeTabBtn) activeTabBtn.classList.add('active');
 
-    // ۲. تغییر محتوای تب‌ها
     document.querySelectorAll('.student-messages-tab-content').forEach(content => {
         content.classList.remove('active');
     });
     const activeContent = document.getElementById(`student-tab-${tabName}`);
     if (activeContent) activeContent.classList.add('active');
 
-    // ۳. لود کردن اطلاعات مربوط به همون تب
     if (tabName === 'class') {
         loadStudentClassMessages();
     } else if (tabName === 'chat') {
@@ -351,7 +334,6 @@ async function loadStudentClassMessages() {
     const container = document.getElementById('student-class-messages-content');
     if (!container) return;
 
-    // ۱. نمایش کش اولیه
     const cached = getCachedData('studentClassMessagesCache');
     if (cached && cached.length > 0) {
         renderStudentClassMessages(cached);
@@ -359,19 +341,16 @@ async function loadStudentClassMessages() {
         container.innerHTML = '<div class="student-messages-empty"><div class="student-messages-empty-icon">⏳</div><div class="student-messages-empty-text">در حال بارگذاری...</div></div>';
     }
 
-    // ۲. لود از دیتابیس
     try {
         const userClass = localStorage.getItem('userClass') || 'هفتم یک';
         const messages = await getClassMessagesFromSupabase(userClass);
         setCachedData('studentClassMessagesCache', messages);
         renderStudentClassMessages(messages);
         
-        // مارک کردن به عنوان دیده شده
         if (typeof markAllClassMessagesAsSeen === 'function') {
             markAllClassMessagesAsSeen(messages);
         }
         
-        // آپدیت بج‌ها
         if (typeof updateStudentMessageBadges === 'function') {
             updateStudentMessageBadges();
         }
@@ -423,7 +402,6 @@ async function loadStudentChat() {
     const studentId = localStorage.getItem('studentUUID');
     if (!studentId) return;
 
-    // ۱. نمایش کش اولیه
     const cached = getCachedData('studentChatCache_' + studentId);
     if (cached && cached.length > 0) {
         renderStudentChatMessages(cached);
@@ -431,13 +409,11 @@ async function loadStudentChat() {
         container.innerHTML = '<div class="student-chat-empty"><div class="student-chat-empty-icon">💬</div><div class="student-chat-empty-text">در حال بارگذاری...</div></div>';
     }
 
-    // ۲. لود از دیتابیس
     try {
         const messages = await getPersonalMessages(studentId);
         setCachedData('studentChatCache_' + studentId, messages);
         renderStudentChatMessages(messages);
         
-        // مارک کردن به عنوان دیده شده
         if (typeof markAllChatMessagesAsSeen === 'function') {
             markAllChatMessagesAsSeen(messages);
         }
@@ -445,7 +421,6 @@ async function loadStudentChat() {
             markAllMessagesAsSeenSupabase(studentId, 'student').catch(() => {});
         }
         
-        // آپدیت بج‌ها
         if (typeof updateStudentMessageBadges === 'function') {
             updateStudentMessageBadges();
         }
@@ -507,7 +482,6 @@ async function sendStudentMessage() {
 
     input.value = '';
 
-    // ۱. نمایش فوری در صفحه
     const container = document.getElementById('student-chat-messages');
     if (container) {
         const emptyState = container.querySelector('.student-chat-empty');
@@ -528,7 +502,6 @@ async function sendStudentMessage() {
         container.scrollTop = container.scrollHeight;
     }
 
-    // ۲. ارسال به دیتابیس
     const payload = {
         message_id: 'pm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
         student_id: studentId,
@@ -730,7 +703,6 @@ function playStudentDingSound() {
         const audioCtx = new AudioContext();
         const now = audioCtx.currentTime;
         
-        // صدای جدید: ۳ نت نرم و ملایم (شبیه زنگ آیفون)
         [523.25, 659.25, 783.99].forEach((freq, i) => {
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
@@ -950,7 +922,6 @@ async function loadLessonsListForNotification() {
 
 function checkAndAddLessonNotifications() {
     if (typeof isPublished !== 'undefined' && !isPublished) return;
-    if (localStorage.getItem('isReturningUser') === 'true') return;
     
     const seenLessonsForNotif = JSON.parse(localStorage.getItem('seenLessonsForNotif') || '[]');
     const reports = JSON.parse(localStorage.getItem('reports') || '[]');
@@ -975,16 +946,18 @@ function checkAndAddLessonNotifications() {
     }
 }
 
+// 🆕 اصلاح شده: بررسی و نمایش نوتیفیکیشن کلیپ‌ها
 function checkVideoNotification() {
     if (typeof isPublished !== 'undefined' && !isPublished) {
         const notification = document.getElementById('video-notification');
         if (notification) notification.classList.remove('show');
         return;
     }
-    if (localStorage.getItem('isReturningUser') === 'true') return;
     
     const seenVideos = JSON.parse(localStorage.getItem('seenVideos') || '[]');
-    const currentVideos = ['video_1', 'video_2'];
+    // 🆕 لیست ویدیوهای فعلی (بخش اول و دوم تعداد اضافه شدند)
+    const currentVideos = ['video_1', 'video_2', 'video_3', 'video_4']; 
+    
     const newVideos = currentVideos.filter(id => !seenVideos.includes(id));
     const notification = document.getElementById('video-notification');
     const subText = document.getElementById('video-notification-sub-text');
@@ -1011,7 +984,8 @@ function dismissVideoNotification() {
         notif.classList.remove('show', 'swiping');
         notif.style.transform = '';
         notif.style.opacity = '';
-        localStorage.setItem('seenVideos', JSON.stringify(['video_1', 'video_2']));
+        // 🆕 آپدیت لیست seenVideos
+        localStorage.setItem('seenVideos', JSON.stringify(['video_1', 'video_2', 'video_3', 'video_4']));
         debouncedSaveSeenData();
         repositionNotifications();
     }, 300);
@@ -1022,13 +996,13 @@ function goToClipsFromNotification() {
     setTimeout(() => openClipsPage(), 200);
 }
 
+// 🆕 بررسی نوتیفیکیشن تکالیف (حذف محدودیت isReturningUser)
 function checkAndShowNotification() {
     if (typeof isPublished !== 'undefined' && !isPublished) {
         const notification = document.getElementById('new-lesson-notification');
         if (notification) notification.classList.remove('show');
         return;
     }
-    if (localStorage.getItem('isReturningUser') === 'true') return;
     
     const reports = JSON.parse(localStorage.getItem('reports') || '[]');
     const completedIds = reports.map(r => r.lessonId);
@@ -1154,6 +1128,84 @@ function checkNewLessons() {
     if (pendingLessons.length > 0 && badge) badge.style.display = 'inline-block';
     else if (badge) badge.style.display = 'none';
 }
+
+// ============================================================
+// 🆕 نوتیفیکیشن جزوه‌های جدید
+// ============================================================
+async function checkAndShowNewJozveNotification() {
+    const dismissed = localStorage.getItem('dismissedNewJozveNotif') === 'true';
+    if (dismissed) return;
+    
+    try {
+        const response = await fetch('./jozve/index.json?t=' + Date.now());
+        if (!response.ok) return;
+        const data = await response.json();
+        const items = data.items || [];
+        if (items.length === 0) return;
+        
+        const seenJozve = JSON.parse(localStorage.getItem('seenJozveIds') || '[]');
+        const newItems = items.filter(item => !seenJozve.includes(item.id));
+        
+        if (newItems.length > 0) {
+            const notif = document.getElementById('new-jozve-notification');
+            const subText = document.getElementById('new-jozve-notification-sub');
+            if (notif && subText) {
+                const text = newItems.length === 1 
+                    ? `«${newItems[0].title}» اضافه شد` 
+                    : `${toPersianNum(newItems.length)} جزوه جدید اضافه شد`;
+                subText.textContent = text;
+                if (typeof repositionNotifications === 'function') repositionNotifications();
+                setTimeout(() => { 
+                    notif.classList.add('show'); 
+                    if (typeof repositionNotifications === 'function') repositionNotifications(); 
+                }, 300);
+            }
+        }
+    } catch (e) { 
+        console.warn('خطا در چک جزوه:', e); 
+    }
+}
+
+function dismissNewJozveNotification() {
+    const notif = document.getElementById('new-jozve-notification');
+    if (!notif) return;
+    
+    notif.classList.add('swiping');
+    notif.style.transform = 'translateY(-200%)';
+    notif.style.opacity = '0';
+    
+    setTimeout(() => {
+        notif.classList.remove('show', 'swiping');
+        notif.style.transform = '';
+        notif.style.opacity = '';
+        if (typeof repositionNotifications === 'function') repositionNotifications();
+    }, 300);
+    
+    saveJozveSeen();
+}
+
+function goToJozveFromNotification() {
+    dismissNewJozveNotification();
+    setTimeout(() => { window.location.href = './jozve.html'; }, 250);
+}
+
+async function saveJozveSeen() {
+    try {
+        const response = await fetch('./jozve/index.json?t=' + Date.now());
+        if (!response.ok) return;
+        const data = await response.json();
+        const items = data.items || [];
+        const ids = items.map(item => item.id);
+        localStorage.setItem('seenJozveIds', JSON.stringify(ids));
+        localStorage.setItem('dismissedNewJozveNotif', 'true');
+        if (typeof debouncedSaveSeenData === 'function') debouncedSaveSeenData();
+    } catch (e) {}
+}
+
+function resetJozveNotification() { 
+    localStorage.removeItem('dismissedNewJozveNotif'); 
+}
+
 // ============================================================
 // سیستم Swipe برای اعلان‌ها
 // ============================================================
@@ -1234,7 +1286,7 @@ function handleNotifTouchEnd() {
                     debouncedSaveSeenData();
                 }
             } else if (id === 'video-notification') {
-                localStorage.setItem('seenVideos', JSON.stringify(['video_1', 'video_2']));
+                localStorage.setItem('seenVideos', JSON.stringify(['video_1', 'video_2', 'video_3', 'video_4']));
                 debouncedSaveSeenData();
             } else if (id === 'new-message-notification') {
                 localStorage.setItem('dismissedNewMessageNotif', 'true');
@@ -1299,7 +1351,6 @@ function handleNotifMouseDown(e, id) {
 // ============================================================
 
 async function checkAndShowNewMessageNotification() {
-    // اگه کاربر قبلاً پیام‌ها رو بسته باشه، دیگه نشون نده (تا وقتی که پیام جدید بیاد)
     const dismissed = localStorage.getItem('dismissedNewMessageNotif') === 'true';
     if (dismissed) return;
 
@@ -1307,35 +1358,27 @@ async function checkAndShowNewMessageNotification() {
     if (!studentId) return;
 
     try {
-        // ۱. گرفتن لیست پیام‌های شخصی و کلاسی از دیتابیس
         const userClass = localStorage.getItem('userClass') || 'هفتم یک';
         const [chatMessages, classMessages] = await Promise.all([
             getPersonalMessages(studentId),
             getClassMessagesFromSupabase(userClass)
         ]);
 
-        // ۲. ذخیره در کش برای استفاده‌های بعدی
         setCachedData('studentChatCache_' + studentId, chatMessages);
         setCachedData('studentClassMessagesCache', classMessages);
 
-        // ۳. پیدا کردن پیام‌های خونده نشده
         const seenChat = JSON.parse(localStorage.getItem('seenChatMessages') || '[]');
         const seenClass = JSON.parse(localStorage.getItem('seenClassMessages') || '[]');
 
-        // پیام‌های چت معلم که خونده نشدن
         const unreadChat = chatMessages.filter(m => m.sender === 'teacher' && !seenChat.includes(m.message_id)).length;
-        
-        // پیام‌های کلاسی که خونده نشدن
         const unreadClass = classMessages.filter(m => !seenClass.includes(m.message_id)).length;
 
         const totalUnread = unreadChat + unreadClass;
 
         if (totalUnread > 0) {
-            // ۴. پخش صدا و ویبره
             if (typeof playStudentDingSound === 'function') playStudentDingSound();
             if (navigator.vibrate) navigator.vibrate([30, 50, 30]);
 
-            // ۵. نمایش اعلان شناور بالای صفحه
             let notifTitle = 'پیام جدید!';
             let notifText = '';
             
@@ -1351,7 +1394,6 @@ async function checkAndShowNewMessageNotification() {
                 showStudentInAppNotification(notifTitle, notifText);
             }
 
-            // ۶. آپدیت نشانگرها (بج‌ها)
             if (typeof updateStudentMessageBadges === 'function') updateStudentMessageBadges();
             if (typeof updateBadgeImmediately === 'function') updateBadgeImmediately();
         }
