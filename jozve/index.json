@@ -51,6 +51,16 @@
       "imageFiles": [],
       "color": "purple",
       "subtitleNote": "به صورت A4 سیاه و سفید چاپ و حل شود."
+    },
+    {
+      "id": "jozve_tadad_jam",
+      "title": "جزوه تعداد جمع در عربی + اسم اشاره جمع",
+      "subtitle": "",
+      "background": "https://cdn.imgurl.ir/uploads/q01355_.png",
+      "pdfFile": "https://cdn.imgurl.ir/uploads/p99473_.pdf",
+      "imageFiles": [],
+      "color": "purple",
+      "subtitleNote": ""
     }
   ]
 }
