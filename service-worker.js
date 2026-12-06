@@ -1,10 +1,11 @@
 // ============================================================
-// service-worker.js — با بروزرسانی خودکار
-// نسخه: v175 — رفع مشکل رفرش ناخواسته هنگام آپدیت
+// service-worker.js — نسخه v181
+// بهینه‌سازی سرعت لود عکس‌ها و کلیپ‌ها + رفع دانلود مجدد
 // ============================================================
 
-const CACHE_NAME = 'arabi-hafom-v182';
+const CACHE_NAME = 'arabi-hafom-v181';
 
+// فایل‌های اصلی برنامه که باید همیشه در دسترس باشن
 const urlsToCache = [
     './',
     './index.html',
@@ -43,6 +44,11 @@ const urlsToCache = [
     './lessons/lesson3.json',
     './lessons/lesson4.json',
     './lessons/lesson5.json',
+    './lessons/lesson6.json',
+    './lessons/lesson7.json',
+    './lessons/lesson8.json',
+    './lessons/lesson9.json',
+    './lessons/lesson10.json',
     './jozve/index.json',
     './stories.json',
     './challenges.json',
@@ -78,28 +84,39 @@ self.addEventListener('activate', event => {
 
 // مدیریت fetch
 self.addEventListener('fetch', event => {
+    // فقط درخواست‌های GET رو مدیریت کن
     if (event.request.method !== 'GET') return;
+
     const url = event.request.url;
 
-    // Supabase و realtime → همیشه شبکه
+    // ۱. Supabase و WebSocketها: همیشه آنلاین (چون داده‌ها باید آپدیت باشن)
     if (url.includes('supabase.co') || url.includes('realtime') || url.includes('ws')) {
         event.respondWith(fetch(event.request).catch(() => new Response('', { status: 503 })));
         return;
     }
 
-    // CDN و تصاویر → همیشه شبکه
-    if (url.includes('cdn.imgurl.ir') || url.includes('imgurl.ir') || url.includes('githubusercontent.com')) {
-        event.respondWith(fetch(event.request, { mode: 'no-cors' }).catch(() => new Response('', { status: 503 })));
+    // ۲. تصاویر و ویدیوها (CDN): اول از کش، اگر نبود از اینترنت
+    // این کار باعث میشه عکس‌ها و کلیپ‌ها بار دوم فوری لود بشن
+    if (url.includes('imgurl.ir') || url.includes('cdn.imgurl.ir') || url.includes('githubusercontent.com') || url.match(/\.(png|jpg|jpeg|gif|webp|svg|mp4|webm|ogg|mp3)$/i)) {
+        event.respondWith(
+            caches.match(event.request).then(cachedResponse => {
+                if (cachedResponse) {
+                    return cachedResponse;
+                }
+                return fetch(event.request).then(response => {
+                    if (response && response.status === 200) {
+                        const clone = response.clone();
+                        caches.open(CACHE_NAME).then(c => c.put(event.request, clone).catch(() => {}));
+                    }
+                    return response;
+                }).catch(() => new Response('', { status: 503 }));
+            })
+        );
         return;
     }
 
-    // فایل‌های داده‌ای → NetworkFirst (همیشه تازه)
-    if (url.includes('maintenance.json') || 
-        url.includes('/lessons/') || 
-        url.includes('/jozve/') || 
-        url.includes('stories.json') || 
-        url.includes('challenges.json') || 
-        url.includes('/challenges/')) {
+    // ۳. فایل‌های داده‌ای: اول از اینترنت (برای دریافت سریع آپدیت‌ها)، اگر اینترنت قطع بود از کش
+    if (url.includes('maintenance.json') || url.includes('/lessons/') || url.includes('/jozve/') || url.includes('stories.json') || url.includes('challenges.json') || url.includes('/challenges/')) {
         event.respondWith(
             fetch(event.request, { cache: 'no-store' })
                 .then(response => {
@@ -114,7 +131,7 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // بقیه فایل‌ها: اول شبکه، بعد کش
+    // ۴. بقیه فایل‌ها (HTML, JS, CSS): اول از اینترنت، اگر اینترنت قطع بود از کش
     event.respondWith(
         fetch(event.request)
             .then(response => {
@@ -128,7 +145,7 @@ self.addEventListener('fetch', event => {
     );
 });
 
-// پیام‌ها
+// پیام‌ها (برای اجرای دستورات از سمت برنامه)
 self.addEventListener('message', event => {
     if (event.data && event.data.type === 'SKIP_WAITING') {
         self.skipWaiting();
