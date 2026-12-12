@@ -1,6 +1,6 @@
 // ============================================================
 // api.js — API با Supabase
-// نسخه: ۳۱.۰.۰ — رفع باگ صفر شدن امتیاز و حفظ custom_points
+// نسخه: ۳۲.۰.۰ — با پشتیبانی از امتیاز جداگانه چالش‌ها
 // ============================================================
 
 const TEACHER_API_URL = typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : '';
@@ -51,7 +51,6 @@ function calculateTotalPointsFromRanking(ranking) {
     const challenge = parseInt(ranking.custom_points_added) || 0;
     const manual = parseInt(ranking.custom_total_points) || 0;
     const total = base + challenge + manual;
-    // 🆕 جلوگیری از امتیاز منفی
     return Math.max(0, total);
 }
 
@@ -61,16 +60,15 @@ function calculateCompletedLessons(ranking) {
     const custom = parseInt(ranking.custom_completed_lessons) || 0;
     return Math.max(0, base + custom);
 }
+
 // ============================================================
-// 🆕 saveRankingToSupabase — نسخه نهایی (رفع کامل باگ صفر شدن امتیاز)
-// این نسخه: custom_points_added و custom_total_points را حفظ می‌کند
+// 🆕 saveRankingToSupabase — نسخه نهایی
 // ============================================================
 async function saveRankingToSupabase() {
     try {
         const client = getSupabase();
         if (!client) return false;
 
-        // 🆕 بررسی ۱: اطمینان از وجود studentUUID
         let studentId = localStorage.getItem('studentUUID');
         if (!studentId) {
             const studentCode = localStorage.getItem('studentCode');
@@ -91,10 +89,10 @@ async function saveRankingToSupabase() {
             return false;
         }
 
-        // 🆕 بررسی ۲: خواندن داده فعلی از دیتابیس (برای حفظ custom_points)
+        // خواندن داده فعلی از دیتابیس
         const { data: existingData, error: existingError } = await client
             .from('rankings')
-            .select('student_code, custom_completed_lessons, custom_points_added, custom_total_points, total_points, completed_lessons, avg_percent')
+            .select('student_code, custom_completed_lessons, custom_points_added, custom_total_points, total_points, completed_lessons, avg_percent, challenge_points')
             .eq('student_id', studentId)
             .maybeSingle();
 
@@ -103,7 +101,7 @@ async function saveRankingToSupabase() {
             return false;
         }
 
-        // 🆕 بررسی ۳: خواندن گزارش‌ها از Supabase
+        // خواندن گزارش‌ها از Supabase
         let supabaseReports = [];
         try {
             const result = await getReportsFromSupabase(studentId);
@@ -113,7 +111,7 @@ async function saveRankingToSupabase() {
             supabaseReports = [];
         }
 
-        // 🆕 بررسی ۴: خواندن گزارش‌های محلی
+        // خواندن گزارش‌های محلی
         let localReports = [];
         try {
             const rawLocal = localStorage.getItem('reports');
@@ -124,7 +122,7 @@ async function saveRankingToSupabase() {
             localReports = [];
         }
 
-        // 🆕 بررسی ۵: ترکیب هر دو منبع (با اولویت Supabase)
+        // ترکیب هر دو منبع
         const uniqueMap = {};
 
         supabaseReports.forEach(r => {
@@ -153,14 +151,13 @@ async function saveRankingToSupabase() {
 
         const uniqueReports = Object.values(uniqueMap);
 
-        // 🆕 محاسبه دقیق امتیاز کل
+        // محاسبه دقیق امتیاز کل
         const totalPoints = uniqueReports.reduce((sum, r) => sum + (r.score || 0), 0);
         const realCompletedLessons = uniqueReports.length;
         const avgPercent = uniqueReports.length > 0
             ? Math.round(uniqueReports.reduce((sum, r) => sum + (r.percent || 0), 0) / uniqueReports.length)
             : 0;
 
-        // 🆕 جلوگیری از صفر شدن در صورت نبود داده
         let finalTotalPoints = totalPoints;
         let finalCompletedLessons = realCompletedLessons;
         let finalAvgPercent = avgPercent;
@@ -175,14 +172,14 @@ async function saveRankingToSupabase() {
             }
         }
 
-        // 🆕 داده استریک
+        // داده استریک
         let streakDays = 0;
         try {
             const streakData = JSON.parse(localStorage.getItem('streakData') || '{}');
             streakDays = parseInt(streakData.count) || 0;
         } catch (e) {}
 
-        // 🆕 آواتار
+        // آواتار
         let avatarUrl = 'default';
         const avatarImg = localStorage.getItem('userAvatar');
         const avatarEmoji = localStorage.getItem('userAvatarEmoji');
@@ -192,12 +189,18 @@ async function saveRankingToSupabase() {
             avatarUrl = 'emoji:' + avatarEmoji;
         }
 
-        // 🆕 کد نهایی
+        // کد نهایی
         const finalCode = (existingData && existingData.student_code)
             ? existingData.student_code
             : studentCode;
 
-        // 🆕 ساخت payload نهایی — حفظ custom_points
+        // 🆕 خواندن امتیاز چالش‌ها از دیتابیس برای جلوگیری از ریست شدن
+        let challengePoints = 0;
+        if (existingData && existingData.challenge_points) {
+            challengePoints = parseInt(existingData.challenge_points) || 0;
+        }
+
+        // ساخت payload نهایی
         const payload = {
             student_id: studentId,
             name: userName,
@@ -208,23 +211,22 @@ async function saveRankingToSupabase() {
             avatar_url: String(avatarUrl),
             student_code: finalCode,
             last_update: new Date().toISOString(),
-            completed_lessons: finalCompletedLessons
+            completed_lessons: finalCompletedLessons,
+            challenge_points: challengePoints
         };
 
-        // 🆕 مقادیر سفارشی: فقط اگر رکورد جدید است، مقدار ۰ بده
-        // اگر رکورد وجود دارد، مقادیر قبلی را حفظ کن
+        // مقادیر سفارشی
         if (!existingData) {
             payload.custom_completed_lessons = 0;
             payload.custom_points_added = 0;
             payload.custom_total_points = 0;
         } else {
-            // حفظ مقادیر قبلی (یا ۰ اگر null بود)
             payload.custom_completed_lessons = parseInt(existingData.custom_completed_lessons) || 0;
             payload.custom_points_added = parseInt(existingData.custom_points_added) || 0;
             payload.custom_total_points = parseInt(existingData.custom_total_points) || 0;
         }
 
-        // 🆕 ذخیره با upsert
+        // ذخیره با upsert
         const { error } = await client.from('rankings').upsert(payload, { onConflict: 'student_id' });
         if (error) {
             console.error('❌ خطا در ذخیره امتیاز:', error.message);
@@ -237,6 +239,7 @@ async function saveRankingToSupabase() {
         return false;
     }
 }
+
 async function getStudentLessonStatus(studentId) {
     try {
         const client = getSupabase();
@@ -643,12 +646,11 @@ async function getRankingsByClass(className) {
         
         const classSlug = classNameToSlug(className);
         
-        // 🆕 فیلتر کردن کاربران مسدود شده
         const { data, error } = await client
             .from('rankings')
-            .select('student_id, name, class_name, total_points, completed_lessons, custom_completed_lessons, custom_points_added, custom_total_points, avg_percent, streak_days, avatar_url')
+            .select('student_id, name, class_name, total_points, completed_lessons, custom_completed_lessons, custom_points_added, custom_total_points, avg_percent, streak_days, avatar_url, challenge_points')
             .eq('class_name', classSlug)
-            .or('is_blocked.is.null,is_blocked.eq.false') // فقط کاربران غیرمسدود
+            .or('is_blocked.is.null,is_blocked.eq.false')
             .order('total_points', { ascending: false })
             .order('avg_percent', { ascending: false });
         
@@ -1203,7 +1205,6 @@ function subscribeToClassMessages(className, onNewMessage) {
             .on('postgres_changes',
                 { event: 'INSERT', schema: 'public', table: 'class_messages' },
                 (payload) => {
-                    // 🆕 فقط پیام‌های مربوط به کلاس کاربر یا all
                     if (payload.new && (payload.new.class_name === classSlug || payload.new.class_name === 'all')) {
                         if (typeof onNewMessage === 'function') onNewMessage(payload);
                     }

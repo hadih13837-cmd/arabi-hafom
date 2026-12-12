@@ -1,6 +1,6 @@
 // ============================================================
 // app.js — نقطه شروع برنامه
-// نسخه: ۳۸.۰.۰ — رفع باگ اعلان پیام‌ها هنگام ورود به برنامه
+// نسخه: ۳۹.۰.۰ — نسخه یکپارچه با پشتیبانی از کلیپ و جزوه
 // ============================================================
 
 const UPDATE_VERSION = 'v2.5.0';
@@ -125,37 +125,30 @@ function closeRankingsGuide() {
     localStorage.setItem('rankingsGuideSeenDate', new Date().toISOString());
 }
 
-// 🆕 نسخه جدید چک کردن پیام‌های جدید (از دیتابیس، مستقل از isReturningUser)
+// 🆕 بررسی پیام‌های جدید در بدو ورود
 async function checkAndShowNewMessageNotification() {
     const studentId = localStorage.getItem('studentUUID');
     if (!studentId) return;
 
     try {
-        // ۱. گرفتن لیست پیام‌های شخصی و کلاسی از دیتابیس (به صورت زنده)
         const userClass = localStorage.getItem('userClass') || 'هفتم یک';
         const [chatMessages, classMessages] = await Promise.all([
             getPersonalMessages(studentId),
             getClassMessagesFromSupabase(userClass)
         ]);
 
-        // ۲. پیدا کردن پیام‌های خونده نشده
         const seenChat = JSON.parse(localStorage.getItem('seenChatMessages') || '[]');
         const seenClass = JSON.parse(localStorage.getItem('seenClassMessages') || '[]');
 
-        // پیام‌های چت معلم که خونده نشدن
         const unreadChat = chatMessages.filter(m => m.sender === 'teacher' && !seenChat.includes(m.message_id)).length;
-        
-        // پیام‌های کلاسی که خونده نشدن
         const unreadClass = classMessages.filter(m => !seenClass.includes(m.message_id)).length;
 
         const totalUnread = unreadChat + unreadClass;
 
         if (totalUnread > 0) {
-            // ۳. پخش صدا و ویبره
             if (typeof playStudentDingSound === 'function') playStudentDingSound();
             if (navigator.vibrate) navigator.vibrate([30, 50, 30]);
 
-            // ۴. نمایش اعلان شناور بالای صفحه
             let notifText = '';
             if (unreadChat > 0 && unreadClass > 0) {
                 notifText = `${toPersianNum(unreadChat)} پیام شخصی و ${toPersianNum(unreadClass)} پیام کلاسی جدید`;
@@ -169,7 +162,6 @@ async function checkAndShowNewMessageNotification() {
                 showStudentInAppNotification('پیام جدید!', notifText);
             }
 
-            // ۵. آپدیت نشانگرها
             if (typeof updateStudentMessageBadges === 'function') updateStudentMessageBadges();
             if (typeof updateBadgeImmediately === 'function') updateBadgeImmediately();
         }
@@ -196,7 +188,6 @@ function dismissNewMessageNotification() {
     localStorage.setItem('dismissedNewMessageNotif', 'true');
     if (typeof debouncedSaveSeenData === 'function') debouncedSaveSeenData();
 
-    // 🆕 بعد از ۲ ثانیه، دستور رو پاک کن تا اگه پیام جدید اومد، دوباره نمایش داده بشه
     setTimeout(() => {
         localStorage.removeItem('dismissedNewMessageNotif');
     }, 2000);
@@ -267,7 +258,9 @@ function dismissNewJozveNotification() {
 
 function goToJozveFromNotification() {
     dismissNewJozveNotification();
-    setTimeout(() => { window.location.href = './jozve.html'; }, 250);
+    setTimeout(() => { 
+        if (typeof openJozvePage === 'function') openJozvePage();
+    }, 250);
 }
 
 async function saveJozveSeen() {
@@ -414,6 +407,7 @@ function renderStories() {
     setTimeout(() => checkChallengeBadge(), 100);
 }
 
+// 🆕 برگرداندن چالش به حالت در حال ساخت
 function showChallengeComingSoon() {
     if (navigator.vibrate) {
         navigator.vibrate([50, 30, 30]);
@@ -424,6 +418,7 @@ function showChallengeComingSoon() {
         '🚧'
     );
 }
+
 function openStoryViewer(index) {
     if (allStories.length === 0) return;
     
@@ -436,9 +431,7 @@ function openStoryViewer(index) {
     history.pushState({ storyOpen: true }, '', '#story');
     overlay.classList.add('active');
     
-    // 🆕 ساخت نوارهای پیشرفت برای هر استوری
     renderStoryProgressBars();
-    // ... بقیه کد
     
     const viewedStories = JSON.parse(localStorage.getItem('viewedStories') || '[]');
     const isNewView = !viewedStories.includes(story.id);
@@ -470,7 +463,6 @@ function openStoryViewer(index) {
     }
 }
 
-// 🆕 ساخت نوارهای پیشرفت برای هر استوری
 function renderStoryProgressBars() {
     const wrapper = document.getElementById('story-progress-wrapper');
     if (!wrapper) return;
@@ -486,7 +478,6 @@ function renderStoryProgressBars() {
         barFill.className = 'story-viewer-progress-bar';
         barFill.id = `story-viewer-progress-bar-${i}`;
         
-        // استوری‌های قبلی رو پر کن
         if (i < currentStoryIndex) {
             barFill.style.width = '100%';
             barFill.style.transition = 'none';
@@ -513,7 +504,6 @@ function playCurrentStory() {
     title.textContent = story.title;
     video.src = story.videoUrl;
     
-    // 🆕 به‌روزرسانی نوارهای پیشرفت
     renderStoryProgressBars();
     
     const currentProgressBar = document.getElementById(`story-viewer-progress-bar-${currentStoryIndex}`);
@@ -536,7 +526,6 @@ function playCurrentStory() {
     };
 
     video.onended = () => {
-        // 🆕 نوار پیشرفت استوری فعلی رو کامل کن
         if (currentProgressBar) {
             currentProgressBar.style.transition = 'none';
             currentProgressBar.style.width = '100%';
@@ -544,7 +533,6 @@ function playCurrentStory() {
         nextStory();
     };
 
-    // 🆕 علامت‌گذاری استوری به عنوان دیده شده
     const seenStories = JSON.parse(localStorage.getItem('seenStories') || '[]');
     if (!seenStories.includes(story.id)) {
         seenStories.push(story.id);
@@ -712,9 +700,7 @@ async function downloadStoryVideo() {
     }
 }
 
-// ============================================================
-// 🆕 autoSyncRanking — با بررسی کامل
-// ============================================================
+// 🆕 همگام‌سازی رتبه‌بندی
 function autoSyncRanking(reason = 'unknown') {
     if (localStorage.getItem('userRegistered') !== 'true') return;
     if (typeof saveRankingToSupabase !== 'function') return;
@@ -754,6 +740,7 @@ async function checkMaintenanceMode() {
         return false; 
     }
 }
+
 async function startApp() {
     const isRegistered = localStorage.getItem('userRegistered') === 'true';
     
@@ -1022,67 +1009,40 @@ window.addEventListener('load', async () => {
 
     if (typeof initNotificationSwipe === 'function') initNotificationSwipe();
 
-    const cameFromClips = sessionStorage.getItem('cameFromClips') === 'true';
     const isRegistered = localStorage.getItem('userRegistered') === 'true';
 
-    if (cameFromClips || window.location.hash === '#home') {
-        sessionStorage.removeItem('cameFromClips');
-        history.replaceState({ screen: 'screen-home' }, '', '');
-        
+    // 🆕 اگر مستقیم خواستیم بریم خانه (مثلاً از طریق URL)
+    if (window.location.hash === '#home') {
         if (isRegistered) {
             updateStreak();
             goToScreen('screen-home', false);
             
             setTimeout(async () => {
-                try {
-                    if (typeof transferLocalDataToSupabase === 'function') {
-                        await transferLocalDataToSupabase();
-                    }
-                } catch (e) {}
+                try { if (typeof transferLocalDataToSupabase === 'function') await transferLocalDataToSupabase(); } catch (e) {}
             }, 1500);
             
             setTimeout(() => {
                 if (allLessons.length === 0) {
                     loadLessonsListForNotification().then(() => {
-                        checkAndShowNotification();
-                        checkDeadlineWarning();
-                        updateNotificationBadge();
+                        checkAndShowNotification(); checkDeadlineWarning(); updateNotificationBadge();
                     });
                 } else {
-                    checkAndShowNotification();
-                    checkDeadlineWarning();
-                    updateNotificationBadge();
+                    checkAndShowNotification(); checkDeadlineWarning(); updateNotificationBadge();
                 }
-                
                 checkVideoNotification();
-                
-                if (typeof checkTeacherMessagesBadge === 'function') {
-                    checkTeacherMessagesBadge();
-                }
-                
-                if (typeof startRealtimeSubscriptions === 'function' && 
-                    typeof isRealtimeStarted !== 'undefined' && 
-                    !isRealtimeStarted) {
+                if (typeof checkTeacherMessagesBadge === 'function') checkTeacherMessagesBadge();
+                if (typeof startRealtimeSubscriptions === 'function' && typeof isRealtimeStarted !== 'undefined' && !isRealtimeStarted) {
                     setTimeout(() => startRealtimeSubscriptions(), 1000);
                 }
-                
-                // 🆕 نمایش اعلان پیام جدید به محض ورود (مستقل از isReturningUser)
                 setTimeout(async () => {
-                    if (typeof checkAndShowNewMessageNotification === 'function') {
-                        await checkAndShowNewMessageNotification();
-                    }
+                    if (typeof checkAndShowNewMessageNotification === 'function') await checkAndShowNewMessageNotification();
                 }, 1200);
-                
                 if (!isReturningUser()) {
                     checkAndShowUpdateModal();
                     setTimeout(() => checkAndShowNewJozveNotification(), 2000);
                     setTimeout(() => showStreakMessage(), 800);
                 }
-                
-                setTimeout(() => {
-                    loadQuranStories();
-                    loadChallenges();
-                }, 300);
+                setTimeout(() => { loadQuranStories(); loadChallenges(); }, 300);
             }, 300);
         } else {
             goToScreen('screen-welcome', false);
@@ -1095,9 +1055,6 @@ window.addEventListener('load', async () => {
 
     if (isRegistered) {
         setTimeout(() => autoSyncRanking('ورود به برنامه'), 1500);
-    }
-    
-    if (isRegistered) {
         setTimeout(() => {
             loadQuranStories();
             loadChallenges();
@@ -1119,7 +1076,6 @@ document.addEventListener('visibilitychange', () => {
                 setTimeout(() => startRealtimeSubscriptions(), 1000);
             }
             
-            // 🆕 چک کردن پیام‌های جدید هنگام برگشت به برنامه
             setTimeout(async () => {
                 if (typeof checkAndShowNewMessageNotification === 'function') {
                     await checkAndShowNewMessageNotification();
@@ -1244,9 +1200,8 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }, 3000);
 });
-// ============================================================
-// 🆕 بررسی مسدودی قبل از ورود (برای صفحه اسپلش)
-// ============================================================
+
+// 🆕 بررسی مسدودی قبل از ورود
 async function handleStartClick() {
     const isRegistered = localStorage.getItem('userRegistered') === 'true';
     
@@ -1268,21 +1223,18 @@ async function handleStartClick() {
                     if (userData && userData.is_blocked === true) {
                         closeModal();
                         
-                        // پاک کردن اطلاعات کاربری
                         localStorage.removeItem('userRegistered');
                         localStorage.removeItem('studentUUID');
                         localStorage.removeItem('userName');
                         localStorage.removeItem('userClass');
                         localStorage.removeItem('studentCode');
                         
-                        // نمایش پیام مسدودی
                         showModal('🚫 حساب مسدود شده', 
                             'حساب کاربری شما توسط معلم مسدود شده است.\n\n' +
                             'برای پیگیری با معلم خود تماس بگیرید.\n\n' +
                             'برای ورود با کد دیگر، دکمه زیر را بزنید.', 
                             '🚫');
                         
-                        // دکمه بازگشت به صفحه ورود/ثبت‌نام
                         setTimeout(() => {
                             const modalBtn = document.querySelector('.modal-btn');
                             if (modalBtn) {
@@ -1306,6 +1258,5 @@ async function handleStartClick() {
         }
     }
     
-    // اگر مسدود نبود، برنامه رو شروع کن
     startApp();
 }

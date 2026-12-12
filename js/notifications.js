@@ -1,6 +1,6 @@
 // ============================================================
-// notifications.js — نسخه ۲۴.۰.۰
-// رفع کامل مشکلات نمایش نوتیفیکیشن تکالیف، کلیپ‌ها و جزوه‌ها
+// notifications.js — نسخه ۲۷.۰.۰
+// رفع کامل مشکل نمایش اعلان‌ها (تکالیف، کلیپ‌ها، جزوه‌ها)
 // ============================================================
 
 const MESSAGES_CACHE_DURATION = 1800000;
@@ -35,7 +35,7 @@ function debouncedSaveSeenData() {
 }
 
 // ============================================================
-// 🆕 markAllAsSeenForReturningUser
+// markAllAsSeenForReturningUser
 // ============================================================
 async function markAllAsSeenForReturningUser() {
     try {
@@ -94,9 +94,17 @@ async function markAllAsSeenForReturningUser() {
             const seenJozve = items.map(item => item.id);
             localStorage.setItem('seenJozveIds', JSON.stringify(seenJozve));
         } catch (e) {}
+
+        // کلیپ‌ها
+        try {
+            const response = await fetch('./clips/index.json?t=' + Date.now());
+            const data = await response.json();
+            const clips = data.items || [];
+            const seenClips = clips.map(c => c.id);
+            localStorage.setItem('seenVideos', JSON.stringify(seenClips));
+        } catch (e) {}
         
         // سایر flags
-        localStorage.setItem('seenVideos', JSON.stringify(['video_1', 'video_2', 'video_3', 'video_4']));
         localStorage.setItem('dismissedNewMessageNotif', 'true');
         localStorage.setItem('dismissedNewJozveNotif', 'true');
         
@@ -223,9 +231,6 @@ function computeBadgeFromLocal() {
     return total;
 }
 
-// ============================================================
-// 🆕 آپدیت نشانگرهای صفحه پیام‌ها (تب‌ها)
-// ============================================================
 function updateStudentMessageBadges() {
     const cachedClass = getCachedData('studentClassMessagesCache') || [];
     const seenClass = JSON.parse(localStorage.getItem('seenClassMessages') || '[]');
@@ -306,7 +311,7 @@ function setCachedData(key, data) {
 }
 
 // ============================================================
-// 🆕 توابع مربوط به تب‌های پیام دانش‌آموز
+// توابع مربوط به تب‌های پیام دانش‌آموز
 // ============================================================
 
 function switchStudentMessagesTab(tabName) {
@@ -329,7 +334,6 @@ function switchStudentMessagesTab(tabName) {
     }
 }
 
-// 🆕 لود پیام‌های کلاسی
 async function loadStudentClassMessages() {
     const container = document.getElementById('student-class-messages-content');
     if (!container) return;
@@ -359,7 +363,6 @@ async function loadStudentClassMessages() {
     }
 }
 
-// 🆕 رندر پیام‌های کلاسی
 function renderStudentClassMessages(messages) {
     const container = document.getElementById('student-class-messages-content');
     if (!container) return;
@@ -394,7 +397,6 @@ function renderStudentClassMessages(messages) {
     `).join('');
 }
 
-// 🆕 لود چت شخصی
 async function loadStudentChat() {
     const container = document.getElementById('student-chat-messages');
     if (!container) return;
@@ -429,7 +431,6 @@ async function loadStudentChat() {
     }
 }
 
-// 🆕 رندر چت شخصی
 function renderStudentChatMessages(messages) {
     const container = document.getElementById('student-chat-messages');
     if (!container) return;
@@ -463,7 +464,6 @@ function renderStudentChatMessages(messages) {
     container.scrollTop = container.scrollHeight;
 }
 
-// 🆕 ارسال پیام به معلم
 async function sendStudentMessage() {
     const input = document.getElementById('student-chat-input');
     if (!input) return;
@@ -533,7 +533,6 @@ async function sendStudentMessage() {
     }
 }
 
-// 🆕 توابع کمکی
 function getMessageTypeName(type) {
     const names = { info: 'اطلاعیه', warning: 'هشدار', success: 'تبریک', reminder: 'یادآوری' };
     return names[type] || 'اطلاعیه';
@@ -544,7 +543,6 @@ function escapeHTML(str) {
     return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-// 🆕 تابع ری‌پوزیشن کردن اعلان‌ها
 function repositionNotifications() {
     const lessonNotif = document.getElementById('new-lesson-notification');
     const videoNotif = document.getElementById('video-notification');
@@ -580,8 +578,9 @@ function repositionNotifications() {
         topPos += gap;
     }
 }
+
 // ============================================================
-// 🆕 سیستم Real-time (دریافت آنی پیام‌ها)
+// سیستم Real-time
 // ============================================================
 function startRealtimeSubscriptions() {
     if (isRealtimeStarted) {
@@ -691,9 +690,6 @@ function stopRealtimeSubscriptions() {
     console.log('📴 Realtime قطع شد');
 }
 
-// ============================================================
-// 🆕 صدا و نوتیفیکیشن شناور (برای دریافت پیام جدید)
-// ============================================================
 function playStudentDingSound() {
     if (localStorage.getItem('soundsEnabled') === 'false') return;
     try {
@@ -754,7 +750,7 @@ function showStudentInAppNotification(title, text) {
 }
 
 // ============================================================
-// 🆕 اعلان‌های درون‌برنامه‌ای (بالای صفحه اصلی)
+// اعلان‌های درون‌برنامه‌ای
 // ============================================================
 function getNotifications() {
     try {
@@ -898,8 +894,9 @@ function markNotifRead(id) {
 }
 
 // ============================================================
-// 🆕 اعلان‌های بالای صفحه خانه (تکالیف، ویدیو، مهلت)
+// 🆕 سیستم نوتیفیکیشن جدید
 // ============================================================
+
 async function loadLessonsListForNotification() {
     try {
         const cached = getCachedData('lessonsListCache', 600000);
@@ -946,7 +943,7 @@ function checkAndAddLessonNotifications() {
     }
 }
 
-// 🆕 اصلاح شده: بررسی و نمایش نوتیفیکیشن کلیپ‌ها
+// 🆕 بررسی و نمایش نوتیفیکیشن کلیپ‌ها
 function checkVideoNotification() {
     if (typeof isPublished !== 'undefined' && !isPublished) {
         const notification = document.getElementById('video-notification');
@@ -955,23 +952,27 @@ function checkVideoNotification() {
     }
     
     const seenVideos = JSON.parse(localStorage.getItem('seenVideos') || '[]');
-    // 🆕 لیست ویدیوهای فعلی (بخش اول و دوم تعداد اضافه شدند)
-    const currentVideos = ['video_1', 'video_2', 'video_3', 'video_4']; 
     
-    const newVideos = currentVideos.filter(id => !seenVideos.includes(id));
-    const notification = document.getElementById('video-notification');
-    const subText = document.getElementById('video-notification-sub-text');
-    
-    if (newVideos.length > 0 && notification) {
-        subText.textContent = `${toPersianNum(newVideos.length)} ویدیوی جدید در انتظار شماست`;
-        repositionNotifications();
-        setTimeout(() => {
-            notification.classList.add('show');
-            repositionNotifications();
-        }, 600);
-    } else if (notification) {
-        notification.classList.remove('show');
-    }
+    fetch('./clips/index.json?t=' + Date.now())
+        .then(res => res.json())
+        .then(data => {
+            const currentVideos = (data.items || []).map(c => c.id);
+            const newVideos = currentVideos.filter(id => !seenVideos.includes(id));
+            const notification = document.getElementById('video-notification');
+            const subText = document.getElementById('video-notification-sub-text');
+            
+            if (newVideos.length > 0 && notification) {
+                subText.textContent = `${toPersianNum(newVideos.length)} ویدیوی جدید در انتظار شماست`;
+                repositionNotifications();
+                setTimeout(() => {
+                    notification.classList.add('show');
+                    repositionNotifications();
+                }, 600);
+            } else if (notification) {
+                notification.classList.remove('show');
+            }
+        })
+        .catch(e => console.warn('خطا در بررسی کلیپ‌ها:', e));
 }
 
 function dismissVideoNotification() {
@@ -984,9 +985,16 @@ function dismissVideoNotification() {
         notif.classList.remove('show', 'swiping');
         notif.style.transform = '';
         notif.style.opacity = '';
-        // 🆕 آپدیت لیست seenVideos
-        localStorage.setItem('seenVideos', JSON.stringify(['video_1', 'video_2', 'video_3', 'video_4']));
-        debouncedSaveSeenData();
+        
+        fetch('./clips/index.json?t=' + Date.now())
+            .then(res => res.json())
+            .then(data => {
+                const currentVideos = (data.items || []).map(c => c.id);
+                localStorage.setItem('seenVideos', JSON.stringify(currentVideos));
+                debouncedSaveSeenData();
+            })
+            .catch(() => {});
+            
         repositionNotifications();
     }, 300);
 }
@@ -996,7 +1004,7 @@ function goToClipsFromNotification() {
     setTimeout(() => openClipsPage(), 200);
 }
 
-// 🆕 بررسی نوتیفیکیشن تکالیف (حذف محدودیت isReturningUser)
+// 🆕 بررسی نوتیفیکیشن تکالیف
 function checkAndShowNotification() {
     if (typeof isPublished !== 'undefined' && !isPublished) {
         const notification = document.getElementById('new-lesson-notification');
@@ -1186,7 +1194,9 @@ function dismissNewJozveNotification() {
 
 function goToJozveFromNotification() {
     dismissNewJozveNotification();
-    setTimeout(() => { window.location.href = './jozve.html'; }, 250);
+    setTimeout(() => { 
+        if (typeof openJozvePage === 'function') openJozvePage();
+    }, 250);
 }
 
 async function saveJozveSeen() {
@@ -1207,147 +1217,7 @@ function resetJozveNotification() {
 }
 
 // ============================================================
-// سیستم Swipe برای اعلان‌ها
-// ============================================================
-let notifSwipeStartX = 0, notifSwipeStartY = 0, notifCurrentX = 0;
-let notifIsDragging = false, notifSwipeDirection = null;
-let currentSwipeNotifId = null;
-
-function initNotificationSwipe() {
-    ['new-lesson-notification', 'video-notification', 'new-message-notification', 'new-jozve-notification', 'deadline-notification'].forEach(id => {
-        const notif = document.getElementById(id);
-        if (!notif) return;
-        notif.addEventListener('touchstart', (e) => handleNotifTouchStart(e, id), { passive: true });
-        notif.addEventListener('touchmove', handleNotifTouchMove, { passive: false });
-        notif.addEventListener('touchend', handleNotifTouchEnd, { passive: true });
-        notif.addEventListener('mousedown', (e) => handleNotifMouseDown(e, id));
-    });
-}
-
-function handleNotifTouchStart(e, id) {
-    if (!e.touches || e.touches.length === 0) return;
-    const touch = e.touches[0];
-    notifSwipeStartX = touch.clientX;
-    notifSwipeStartY = touch.clientY;
-    notifCurrentX = 0;
-    notifIsDragging = true;
-    notifSwipeDirection = null;
-    currentSwipeNotifId = id;
-    const notif = document.getElementById(id);
-    notif.classList.add('dragging');
-    notif.classList.remove('swiping');
-}
-
-function handleNotifTouchMove(e) {
-    if (!notifIsDragging || !currentSwipeNotifId) return;
-    const touch = e.touches[0];
-    const diffX = touch.clientX - notifSwipeStartX;
-    const diffY = touch.clientY - notifSwipeStartY;
-    if (!notifSwipeDirection) {
-        if (Math.abs(diffX) > 10 || Math.abs(diffY) > 10) {
-            notifSwipeDirection = Math.abs(diffX) > Math.abs(diffY) ? 'horizontal' : 'vertical';
-        }
-    }
-    if (notifSwipeDirection === 'horizontal') {
-        e.preventDefault();
-        notifCurrentX = diffX;
-        const notif = document.getElementById(currentSwipeNotifId);
-        notif.style.transform = `translate(${diffX}px, ${diffY * 0.3}px)`;
-        notif.style.opacity = Math.max(0.3, 1 - Math.abs(diffX) / 300);
-    } else if (notifSwipeDirection === 'vertical') {
-        notifIsDragging = false;
-        const notif = document.getElementById(currentSwipeNotifId);
-        notif.classList.remove('dragging');
-        notif.style.transform = '';
-        notif.style.opacity = '';
-    }
-}
-
-function handleNotifTouchEnd() {
-    if (!notifIsDragging || !currentSwipeNotifId) return;
-    notifIsDragging = false;
-    const notif = document.getElementById(currentSwipeNotifId);
-    if (!notif) return;
-    notif.classList.remove('dragging');
-    const id = currentSwipeNotifId;
-    if (notifSwipeDirection === 'horizontal' && Math.abs(notifCurrentX) > 80) {
-        notif.classList.add('swiping');
-        const direction = notifCurrentX > 0 ? 1 : -1;
-        notif.style.transform = `translate(${direction * 400}px, 0)`;
-        notif.style.opacity = '0';
-        setTimeout(() => {
-            notif.classList.remove('show', 'swiping');
-            notif.style.transform = '';
-            notif.style.opacity = '';
-            
-            if (id === 'new-lesson-notification') {
-                if (allLessons.length > 0) {
-                    localStorage.setItem('seenLessons', JSON.stringify(allLessons.map(l => l.id)));
-                    debouncedSaveSeenData();
-                }
-            } else if (id === 'video-notification') {
-                localStorage.setItem('seenVideos', JSON.stringify(['video_1', 'video_2', 'video_3', 'video_4']));
-                debouncedSaveSeenData();
-            } else if (id === 'new-message-notification') {
-                localStorage.setItem('dismissedNewMessageNotif', 'true');
-                debouncedSaveSeenData();
-            } else if (id === 'new-jozve-notification') {
-                if (typeof saveJozveSeen === 'function') {
-                    saveJozveSeen();
-                }
-            } else if (id === 'deadline-notification') {
-                localStorage.setItem('dismissedDeadlineNotif', 'true');
-                debouncedSaveSeenData();
-            }
-            
-            repositionNotifications();
-        }, 300);
-    } else {
-        notif.classList.add('swiping');
-        notif.style.transform = '';
-        notif.style.opacity = '';
-        setTimeout(() => notif.classList.remove('swiping'), 300);
-    }
-    notifCurrentX = 0;
-    notifSwipeDirection = null;
-    currentSwipeNotifId = null;
-}
-
-function handleNotifMouseDown(e, id) {
-    if (e.target.closest('.notification-btn') || e.target.closest('.notification-close')) return;
-    notifSwipeStartX = e.clientX;
-    notifSwipeStartY = e.clientY;
-    notifCurrentX = 0;
-    notifIsDragging = true;
-    notifSwipeDirection = null;
-    currentSwipeNotifId = id;
-    const notif = document.getElementById(id);
-    notif.classList.add('dragging');
-    const onMove = (ev) => {
-        if (!notifIsDragging) return;
-        const diffX = ev.clientX - notifSwipeStartX;
-        const diffY = ev.clientY - notifSwipeStartY;
-        if (!notifSwipeDirection) {
-            if (Math.abs(diffX) > 10 || Math.abs(diffY) > 10) {
-                notifSwipeDirection = Math.abs(diffX) > Math.abs(diffY) ? 'horizontal' : 'vertical';
-            }
-        }
-        if (notifSwipeDirection === 'horizontal') {
-            notifCurrentX = diffX;
-            notif.style.transform = `translate(${diffX}px, ${diffY * 0.3}px)`;
-            notif.style.opacity = Math.max(0.3, 1 - Math.abs(diffX) / 300);
-        }
-    };
-    const onUp = () => {
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup', onUp);
-        handleNotifTouchEnd();
-    };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
-}
-// ============================================================
-// 🆕 بررسی پیام‌های جدید در بدو ورود به برنامه
+// 🆕 سیستم بررسی پیام‌های جدید در بدو ورود
 // ============================================================
 
 async function checkAndShowNewMessageNotification() {

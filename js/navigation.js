@@ -1,6 +1,6 @@
 // ============================================================
 // navigation.js — ناوبری، منو، مودال‌ها، راهنما، تم
-// نسخه: ۱۲.۰.۰ — با قابلیت نمایش اعلان پیام‌ها به محض ورود
+// نسخه: ۱۳.۰.۰ — با پشتیبانی از صفحات کلیپ و جزوه
 // ============================================================
 
 function showModal(title, text, icon = 'ℹ️') {
@@ -14,14 +14,16 @@ function closeModal() {
     document.getElementById('modal').classList.remove('active');
 }
 
+// 🆕 باز کردن صفحه کلیپ‌ها (بدون تغییر آدرس و رفرش)
 function openClipsPage() {
-    sessionStorage.setItem('cameFromClips', 'true');
-    window.location.href = './clips.html';
+    goToScreen('screen-clips');
+    if (typeof loadClipsList === 'function') loadClipsList();
 }
 
+// 🆕 باز کردن صفحه جزوه‌ها (بدون تغییر آدرس و رفرش)
 function openJozvePage() {
-    sessionStorage.setItem('cameFromClips', 'true');
-    window.location.href = './jozve.html';
+    goToScreen('screen-jozve');
+    if (typeof loadJozveList === 'function') loadJozveList();
 }
 
 function pushHistory(screenId) {
@@ -33,29 +35,21 @@ function goBackToHome() {
 }
 
 window.addEventListener('popstate', function(event) {
-    const storyOverlay = document.getElementById('story-viewer-overlay');
-    if (storyOverlay && storyOverlay.classList.contains('active')) {
-        const video = document.getElementById('story-viewer-video');
-        const progress = document.getElementById('story-viewer-progress-bar');
-        if (video) { video.pause(); video.src = ''; }
-        if (progress) { progress.style.transition = 'none'; progress.style.width = '0%'; }
-        storyOverlay.classList.remove('active');
-        if (typeof renderStories === 'function') renderStories();
-        return;
-    }
-
     const activeScreen = document.querySelector('.screen.active');
     if (!activeScreen) return;
     const activeId = activeScreen.id;
+    
     if (activeId !== 'screen-home' && activeId !== 'screen-splash' && activeId !== 'screen-welcome') {
         goToScreen('screen-home', false);
         pushHistory('screen-home');
     }
 });
+
 function goToScreen(screenId, addToHistory = true) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     const targetScreen = document.getElementById(screenId);
     if (targetScreen) targetScreen.classList.add('active');
+    
     document.querySelectorAll('.bottom-nav-item').forEach(item => item.classList.remove('active'));
     
     if (screenId !== 'screen-rankings' && typeof stopAutoRefresh === 'function') {
@@ -71,6 +65,7 @@ function goToScreen(screenId, addToHistory = true) {
         }, 500);
     }
     
+    // مدیریت دکمه‌های پایین
     document.querySelectorAll('.bottom-nav').forEach(nav => {
         const items = nav.querySelectorAll('.bottom-nav-item');
         if (screenId === 'screen-medals' && items[0]) items[0].classList.add('active');
@@ -82,25 +77,18 @@ function goToScreen(screenId, addToHistory = true) {
     
     if (addToHistory) pushHistory(screenId);
     
-    try {
-        if (typeof bgMusic !== 'undefined' && bgMusic) {
-            if (['screen-quiz', 'screen-feedback', 'screen-result'].includes(screenId)) {
-                if (!bgMusic.paused) bgMusic.pause();
-            } else {
-                if (typeof musicStarted !== 'undefined' && musicStarted && 
-                    typeof isMuted !== 'undefined' && !isMuted && 
-                    localStorage.getItem('musicEnabled') !== 'false') {
-                    bgMusic.play().catch(e => console.log(e));
-                }
-            }
+    // مدیریت دکمه شناور پیام‌ها
+    const fab = document.getElementById('home-messages-fab');
+    if (fab) {
+        if (screenId === 'screen-teacher-messages' || screenId === 'screen-clips' || screenId === 'screen-jozve' || screenId === 'jozve-viewer-page' || screenId === 'clip-viewer-page') {
+            fab.style.display = 'none';
+        } else {
+            fab.style.display = 'flex';
         }
-    } catch (e) {
-        console.warn('⚠️ خطا در مدیریت موسیقی:', e);
     }
     
     if (screenId === 'screen-lessons') {
         if (typeof loadLessonsList === 'function') loadLessonsList();
-        if (typeof showLessonsGuide === 'function') showLessonsGuide();
     }
     if (screenId === 'screen-reports') {
         if (typeof loadReports === 'function') loadReports();
@@ -122,13 +110,10 @@ function goToScreen(screenId, addToHistory = true) {
         }
     }
     
-    // صفحه پیام‌های معلم
     if (screenId === 'screen-teacher-messages') {
         if (typeof switchStudentMessagesTab === 'function') {
             switchStudentMessagesTab('class');
         }
-        const fab = document.getElementById('home-messages-fab');
-        if (fab) fab.style.display = 'none';
     }
     
     if (screenId === 'screen-calendar') {
@@ -136,11 +121,7 @@ function goToScreen(screenId, addToHistory = true) {
         if (typeof renderCalendar === 'function') renderCalendar();
     }
     
-    // صفحه خانه: مدیریت صحیح اعلان‌ها
     if (screenId === 'screen-home') {
-        const fab = document.getElementById('home-messages-fab');
-        if (fab) fab.style.display = 'flex';
-        
         typeMotivation();
         displayStreak();
         
@@ -175,7 +156,6 @@ function goToScreen(screenId, addToHistory = true) {
                 if (typeof checkVideoNotification === 'function') checkVideoNotification();
             }, 600);
             
-            // 🆕 چک کردن پیام‌های جدید به محض ورود (بدون شرط isReturningUser)
             setTimeout(async () => {
                 if (typeof checkAndShowNewMessageNotification === 'function') {
                     await checkAndShowNewMessageNotification();
@@ -191,6 +171,7 @@ function goToScreen(screenId, addToHistory = true) {
         }
     }
 }
+
 function openSideMenu() {
     const overlay = document.getElementById('side-menu-overlay');
     const menu = document.getElementById('side-menu');
