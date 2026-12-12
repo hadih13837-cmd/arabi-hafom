@@ -61,6 +61,26 @@
       "imageFiles": [],
       "color": "purple",
       "subtitleNote": ""
+    },
+        {
+      "id": "esm_esharat_jam",
+      "title": "کاربرگ اسامی اشاره جمع",
+      "subtitle": "",
+      "background": "https://cdn.imgurl.ir/uploads/e191632_.png",
+      "pdfFile": "https://cdn.imgurl.ir/uploads/i99379_.pdf",
+      "imageFiles": [],
+      "color": "purple",
+      "subtitleNote": "به صورت A4 سیاه و سفید چاپ و حل شود."
+    },
+    {
+      "id": "jozve_esm_porseshi",
+      "title": "جزوه اسامی پرسشی (هَل و أَ)",
+      "subtitle": "",
+      "background": "https://cdn.imgurl.ir/uploads/w93880_.png",
+      "pdfFile": "https://cdn.imgurl.ir/uploads/s205357_.pdf",
+      "imageFiles": [],
+      "color": "purple",
+      "subtitleNote": ""
     }
   ]
 }
