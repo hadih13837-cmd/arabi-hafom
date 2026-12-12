@@ -20,6 +20,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
     <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/clips-jozve.css">
 </head>
 <body>
 
@@ -1612,93 +1613,202 @@
         <div class="page-scroll-content" id="reports-list"></div>
     </div>
 
-    <!-- ============ صفحه پیش‌نمایش PDF ============ -->
-    <div id="screen-pdf-preview" class="screen">
-        <div class="page-header">
-            <button class="page-back" onclick="closePdfPreview()" title="بازگشت">
-                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M9 18L15 12L9 6" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </button>
-            <div class="page-title">پیش‌نمایش کارنامه</div>
-        </div>
-        <div class="pdf-preview-content" id="pdf-preview-content"></div>
-        <div class="pdf-preview-footer">
-            <button class="pdf-preview-download-btn" onclick="downloadPdfFromPreview()">
-                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                    <polyline points="7 10 12 15 17 10" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                    <line x1="12" y1="15" x2="12" y2="3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span>دانلود PDF</span>
-            </button>
-        </div>
-    </div>
-
-        <!-- 🆕 مودال پخش استوری -->
-    <div class="story-viewer-overlay" id="story-viewer-overlay">
-        <div class="story-viewer-container">
-            <div class="story-progress-wrapper" id="story-progress-wrapper">
-    <!-- نوارهای پیشرفت به صورت داینامیک توسط JS ساخته میشن -->
-</div>
-            
-            <div class="story-viewer-header">
-                <div class="story-viewer-title" id="story-viewer-title">عنوان کلیپ</div>
-                <button class="story-viewer-close" onclick="closeStoryViewer()">✕</button>
-            </div>
-
-            <!-- ویدیو -->
-            <video class="story-viewer-video" id="story-viewer-video" playsinline></video>
-            
-            <!-- 🆕 دکمه‌های شناور (لایک، بازدید، دانلود) -->
-            <div class="story-interaction-bar">
-                <button class="story-action-btn like-btn" id="story-like-btn" onclick="toggleStoryLike()">
+            <!-- ============ صفحه پیش‌نمایش PDF ============ -->
+        <div id="screen-pdf-preview" class="screen">
+            <div class="page-header">
+                <button class="page-back" onclick="closePdfPreview()" title="بازگشت">
                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M9 18L15 12L9 6" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                    <span class="action-count" id="story-like-count">۰</span>
                 </button>
-                
-                <div class="story-action-btn view-btn">
-                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <circle cx="12" cy="12" r="3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <div class="page-title">پیش‌نمایش کارنامه</div>
+            </div>
+            <div class="pdf-preview-content" id="pdf-preview-content"></div>
+            <div class="pdf-preview-footer">
+                <button class="pdf-preview-download-btn" onclick="downloadPdfFromPreview()">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        <polyline points="7 10 12 15 17 10" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        <line x1="12" y1="15" x2="12" y2="3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                    <span class="action-count" id="story-view-count">۰</span>
+                    <span>دانلود PDF</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ============ مودال پخش استوری ============ -->
+        <div class="story-viewer-overlay" id="story-viewer-overlay">
+            <div class="story-viewer-container">
+                <div class="story-progress-wrapper" id="story-progress-wrapper">
+                    <div class="story-viewer-progress-bar" id="story-viewer-progress-bar"></div>
                 </div>
                 
-                <button class="story-action-btn download-btn" onclick="downloadStoryVideo()">
-                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <polyline points="7 10 12 15 17 10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <line x1="12" y1="15" x2="12" y2="3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <div class="story-viewer-header">
+                    <div class="story-viewer-title" id="story-viewer-title">عنوان کلیپ</div>
+                    <button class="story-viewer-close" onclick="closeStoryViewer()">✕</button>
+                </div>
+
+                <video class="story-viewer-video" id="story-viewer-video" playsinline></video>
+                
+                <div class="story-interaction-bar">
+                    <button class="story-action-btn like-btn" id="story-like-btn" onclick="toggleStoryLike()">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="action-count" id="story-like-count">۰</span>
+                    </button>
+                    
+                    <div class="story-action-btn view-btn">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="12" cy="12" r="3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="action-count" id="story-view-count">۰</span>
+                    </div>
+                    
+                    <button class="story-action-btn download-btn" onclick="downloadStoryVideo()">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <polyline points="7 10 12 15 17 10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <line x1="12" y1="15" x2="12" y2="3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="story-nav-left" onclick="prevStory()"></div>
+                <div class="story-nav-right" onclick="nextStory()"></div>
+            </div>
+        </div>
+
+        <!-- ============ 🆕 صفحه کلیپ‌های آموزشی ============ -->
+        <div id="screen-clips" class="screen">
+            <div class="page-header" style="justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="page-back" onclick="goBackToHome()" title="بازگشت">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M9 18L15 12L9 6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <div class="page-title">کلیپ‌های آموزشی</div>
+                </div>
+                <div class="clips-header-icon" style="width: 40px; height: 40px; border-radius: 12px; background: var(--primary-gradient); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(25, 118, 210, 0.35);">
+                    <svg viewBox="0 0 24 24" style="width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                </div>
+            </div>
+            
+            <div class="clips-content" style="flex: 1; overflow-y: auto; padding: 15px;">
+                <div class="search-bar-wrapper" style="padding: 0 0 15px 0;">
+                    <div class="search-bar">
+                        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                        <input type="text" id="clips-search" placeholder="جستجو در کلیپ‌ها..." oninput="searchClips(this.value)">
+                    </div>
+                </div>
+
+                <div class="arabino-card" id="arabino-card">
+                    <div class="arabino-logo-wrapper">
+                        <img src="https://cdn.imgurl.ir/uploads/x99593_InShot_20260909_143524520.png" alt="عربینو">
+                    </div>
+                    <div class="arabino-title">
+                        <svg viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                        <span>موشن گرافیک‌های عربینو</span>
+                    </div>
+                    <div class="arabino-desc">
+                        این بخش برای کلیپ‌هایی است که در قالب <strong>موشن گرافیک</strong> تهیه شده و قواعد درس عربی هفتم رو تدریس می‌کنه.
+                        <br><br>
+                        ولی برای تثبیت قواعد، این مجموعه کلیپ‌ها با عنوان <strong>عربینو</strong> ساخته شده است.
+                    </div>
+                </div>
+                
+                <div id="video-list-container"></div>
+                
+                <div id="clips-no-results" class="report-empty" style="display: none;">
+                    <div class="report-empty-icon">🔍</div>
+                    <div class="report-empty-text">موردی یافت نشد</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ 🆕 صفحه جزوه و کلمات ============ -->
+        <div id="screen-jozve" class="screen">
+            <div class="page-header" style="justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="page-back" onclick="goBackToHome()" title="بازگشت">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M9 18L15 12L9 6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <div class="page-title">جزوه و کلمات</div>
+                </div>
+                <div class="jozve-header-icon" style="width: 40px; height: 40px; border-radius: 12px; background: var(--primary-gradient); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(25, 118, 210, 0.35);">
+                    <svg viewBox="0 0 24 24" style="width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><path d="M4 19.5C4 18.1193 5.11929 17 6.5 17H20"/><path d="M6.5 2H20V22H6.5C5.11929 22 4 20.8807 4 19.5V4.5C4 3.11929 5.11929 2 6.5 2Z"/></svg>
+                </div>
+            </div>
+            
+            <div class="jozve-content" style="flex: 1; overflow-y: auto; padding: 15px;">
+                <div class="jozve-search-wrapper" style="padding: 0 0 15px 0;">
+                    <div class="search-bar">
+                        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                        <input type="text" id="jozve-search" placeholder="جستجوی جزوه..." oninput="searchJozve(this.value)">
+                    </div>
+                </div>
+                <div class="jozve-grid" id="jozve-grid"></div>
+            </div>
+        </div>
+
+        <!-- ============ 🆕 صفحه مشاهده جزوه (Viewer) ============ -->
+        <div id="jozve-viewer-page" class="screen">
+            <div class="jozve-viewer-page-header">
+                <button class="jozve-viewer-page-back" onclick="closeJozveViewer()">
+                    <svg viewBox="0 0 24 24"><path d="M9 18L15 12L9 6"/></svg>
+                </button>
+                <div class="jozve-viewer-page-title" id="jozve-viewer-page-title">جزوه</div>
+                <button class="jozve-viewer-page-download" onclick="downloadCurrentJozveFile()">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
                     </svg>
+                    دانلود
                 </button>
             </div>
-
-            <!-- دکمه‌های نامرئی برای رفتن به بعدی/قبلی -->
-            <div class="story-nav-left" onclick="prevStory()"></div>
-            <div class="story-nav-right" onclick="nextStory()"></div>
+            <div class="jozve-viewer-page-body" id="jozve-viewer-page-body"></div>
         </div>
-    </div>
 
-<!-- ============================================================
-     لود فایل‌های JavaScript
-     ============================================================ -->
-<script src="./js/config.js"></script>
-<script src="./js/utils.js"></script>
-<script src="./js/supabase-config.js"></script>
-<script src="./js/api.js"></script>
-<script src="./js/avatars.js"></script>
-<script src="./js/navigation.js"></script>
-<script src="./js/medals.js"></script>
-<script src="./js/lessons.js"></script>
-<script src="./js/quiz.js"></script>
-<script src="./js/reports.js"></script>
-<script src="./js/rankings.js"></script>
-<script src="./js/settings.js"></script>
-<script src="./js/notifications.js"></script>
-<script src="./js/app.js"></script>
+        <!-- ============ 🆕 صفحه مشاهده کلیپ (Viewer) ============ -->
+        <div id="clip-viewer-page" class="screen">
+            <div class="page-header" style="background: #1976d2; border-bottom: none;">
+                <button class="page-back" onclick="closeClipViewer()" style="background: rgba(255,255,255,0.2); box-shadow: none;">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M9 18L15 12L9 6" stroke-linecap="round" stroke-linejoin="round" stroke="#fff"/>
+                    </svg>
+                </button>
+                <div class="page-title" id="clip-viewer-title" style="color: #fff;">کلیپ</div>
+            </div>
+            <div class="clip-viewer-content" id="clip-viewer-content" style="flex: 1; overflow-y: auto; background: #000; position: relative;"></div>
+        </div>
+
+    </div> <!-- پایان app-container -->
+
+    <!-- ============================================================
+         لود فایل‌های JavaScript
+         ============================================================ -->
+    <script src="./js/config.js"></script>
+    <script src="./js/utils.js"></script>
+    <script src="./js/supabase-config.js"></script>
+    <script src="./js/api.js"></script>
+    <script src="./js/avatars.js"></script>
+    <script src="./js/navigation.js"></script>
+    <script src="./js/medals.js"></script>
+    <script src="./js/lessons.js"></script>
+    <script src="./js/quiz.js"></script>
+    <script src="./js/reports.js"></script>
+    <script src="./js/rankings.js"></script>
+    <script src="./js/settings.js"></script>
+    <script src="./js/notifications.js"></script>
+    <script src="./js/app.js"></script>
+    <!-- 🆕 اسکریپت‌های جدید -->
+    <script src="./js/clips.js"></script>
+    <script src="./js/jozve.js"></script>
 
 </body>
 </html>
