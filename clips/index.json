@@ -1,0 +1,60 @@
+{
+  "items": [
+    {
+      "id": "video_1",
+      "title": "کلمه در زبان عربی چطوریه؟🤔",
+      "description": "آشنایی با ساختار کلمات در زبان عربی",
+      "badge": "قواعد",
+      "badgeColor": "badge-purple",
+      "thumbnail": "https://cdn.imgurl.ir/uploads/l9330_ChatGPT_Image______.png",
+      "videoUrl": "https://cdn.imgurl.ir/uploads/m58893_InShot_20260911_233658709.mp4",
+      "duration": "01:06",
+      "info_desc": "کلمه در زبان عربی به سه قسمت اسم، فعل و حرف تقسیم میشه...",
+      "info_topic": "قواعد - ساختار کلمات",
+      "info_duration": "۱ دقیقه و ۶ ثانیه",
+      "info_learn": "تشخیص اسم، فعل و حرف در زبان عربی"
+    },
+    {
+      "id": "video_2",
+      "title": "جنسیت در زبان عربی 😎",
+      "description": "آشنایی با جنسیت مُذَکَّر و مُؤَنَّث",
+      "badge": "قواعد",
+      "badgeColor": "badge-purple",
+      "thumbnail": "https://cdn.imgurl.ir/uploads/x640373____.png",
+      "videoUrl": "https://cdn.imgurl.ir/uploads/q146593____-.mp4",
+      "duration": "01:43",
+      "info_desc": "جنسیت در زبان عربی به مذکر و مؤنث تقسیم میشه....",
+      "info_topic": "قواعد - جنسیت کلمه",
+      "info_duration": "۱ دقیقه و ۴۳ ثانیه",
+      "info_learn": "تشخیص جنسیت کلمات"
+    },
+    {
+      "id": "video_3",
+      "title": "تعداد در زبان عربی (بخش اول) 🔢",
+      "description": "آشنایی با تقسیم‌بندی تعداد",
+      "badge": "قواعد",
+      "badgeColor": "badge-purple",
+      "thumbnail": "https://cdn.imgurl.ir/uploads/u472652_.png",
+      "videoUrl": "https://cdn.imgurl.ir/uploads/d811924_.mp4",
+      "duration": "01:55",
+      "info_desc": "تعداد در عربی به مفرد، مثنا و جمع تقسیم میشه...",
+      "info_topic": "قواعد - تعداد",
+      "info_duration": "۱ دقیقه و ۵۵ ثانیه",
+      "info_learn": "تقسیم‌بندی تعداد در زبان عربی (مفرد، مثنی، جمع)"
+    },
+    {
+      "id": "video_4",
+      "title": "تعداد در زبان عربی (بخش دوم) 🔢",
+      "description": "آشنایی با انواع جمع",
+      "badge": "قواعد",
+      "badgeColor": "badge-purple",
+      "thumbnail": "https://cdn.imgurl.ir/uploads/q01355_.png",
+      "videoUrl": "https://cdn.imgurl.ir/uploads/m26218_.mp4",
+      "duration": "02:51",
+      "info_desc": "جمع در زبان عربی به سه بخش مذکر سالم، مؤنث سالم و مکسر تقسیم میشه...",
+      "info_topic": "قواعد - تعداد",
+      "info_duration": "۲ دقیقه و ۵۱ ثانیه",
+      "info_learn": "انواع جمع"
+    }
+  ]
+}
