@@ -16,27 +16,56 @@ function showChoiceView() {
     vibrate(15);
 }
 
+
 function showRegisterView() {
-    document.querySelectorAll('.welcome-view').forEach(v => v.classList.remove('active'));
-    const registerView = document.getElementById('welcome-register-view');
-    if (registerView) registerView.classList.add('active');
-    vibrate(15);
-    setTimeout(() => {
-        const nameInput = document.getElementById('welcome-name');
-        if (nameInput) nameInput.focus();
-    }, 300);
+    vibrate(20);
+
+    showModal(
+        'ثبت‌نام غیرفعال است',
+        'ثبت‌نام در حال حاضر غیرفعال است.\n\nلطفاً از بخش «ورود» وارد برنامه شوید.',
+        '🔒'
+    );
+
+    return;
 }
 
+
+
 function showLoginView() {
-    document.querySelectorAll('.welcome-view').forEach(v => v.classList.remove('active'));
+    const views = document.querySelectorAll('.welcome-view');
     const loginView = document.getElementById('welcome-login-view');
-    if (loginView) loginView.classList.add('active');
+
+    if (!loginView) return;
+
+    // جلوگیری از کلیک‌های پشت سر هم
+    if (loginView.classList.contains('active')) return;
+
+    // آماده‌سازی انیمیشن
+    views.forEach(view => {
+        view.classList.remove('active');
+        view.style.opacity = '0';
+        view.style.transform = 'translateY(12px)';
+    });
+
+    loginView.classList.add('active');
+
+    // اجرای ورود نرم
+    requestAnimationFrame(() => {
+        loginView.style.transition =
+            'opacity 350ms ease, transform 350ms ease';
+
+        loginView.style.opacity = '1';
+        loginView.style.transform = 'translateY(0)';
+    });
+
     vibrate(15);
+
     setTimeout(() => {
         const codeInput = document.getElementById('login-code');
         if (codeInput) codeInput.focus();
-    }, 300);
+    }, 400);
 }
+
 
 function checkAndShowUpdateModal() {
     if (typeof isPublished !== 'undefined' && !isPublished) return;
