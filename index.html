@@ -591,7 +591,12 @@
             <p class="welcome-sub">برای شروع، یکی از گزینه‌های زیر را انتخاب کن:</p>
             
             <div class="welcome-choice-buttons">
-                <button class="welcome-choice-btn register-btn" onclick="showRegisterView()">
+                <button
+    class="welcome-choice-btn register-btn"
+    onclick="showRegisterView()"
+    aria-disabled="true"
+    style="opacity: 0.55; filter: grayscale(0.5); cursor: pointer;"
+>
                     <div class="choice-icon">📝</div>
                     <div class="choice-text">
                         <div class="choice-title">ثبت‌نام</div>

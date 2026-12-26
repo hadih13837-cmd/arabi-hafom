@@ -95,25 +95,54 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // ۲. تصاویر و ویدیوها (CDN): اول از کش، اگر نبود از اینترنت
-    // این کار باعث میشه عکس‌ها و کلیپ‌ها بار دوم فوری لود بشن
-    if (url.includes('imgurl.ir') || url.includes('cdn.imgurl.ir') || url.includes('githubusercontent.com') || url.match(/\.(png|jpg|jpeg|gif|webp|svg|mp4|webm|ogg|mp3)$/i)) {
-        event.respondWith(
-            caches.match(event.request).then(cachedResponse => {
-                if (cachedResponse) {
-                    return cachedResponse;
-                }
-                return fetch(event.request).then(response => {
-                    if (response && response.status === 200) {
-                        const clone = response.clone();
-                        caches.open(CACHE_NAME).then(c => c.put(event.request, clone).catch(() => {}));
-                    }
-                    return response;
-                }).catch(() => new Response('', { status: 503 }));
-            })
-        );
+    
+// ۲. تصاویر، فایل‌ها و منابع خارجی
+// ابتدا از حافظه بخوان؛ در صورت نبود، از اینترنت دریافت و ذخیره کن
+if (
+    url.includes('imgurl.ir') ||
+    url.includes('githubusercontent.com') ||
+    /\.(png|jpg|jpeg|gif|webp|svg|pdf|mp4|webm|ogg|mp3|woff|woff2|ttf)$/i.test(new URL(url).pathname)
+) {
+    // درخواست‌های Range ویدئو فعلاً از مسیر عادی شبکه عبور می‌کنند
+    if (event.request.headers.has('range')) {
+        event.respondWith(fetch(event.request));
         return;
     }
+
+    event.respondWith((async () => {
+        const cache = await caches.open(CACHE_NAME);
+
+        // ابتدا نسخه ذخیره‌شده را بررسی کن
+        const cachedResponse = await cache.match(event.request);
+
+        if (cachedResponse) {
+            return cachedResponse;
+        }
+
+        // اگر ذخیره نشده بود، از سرور دریافت کن
+        const response = await fetch(event.request);
+
+        // پاسخ‌های عادی و Opaque قابل ذخیره هستند
+        if (
+            response &&
+            (response.status === 200 || response.type === 'opaque')
+        ) {
+            try {
+                await cache.put(event.request, response.clone());
+            } catch (error) {
+                console.warn('خطا در ذخیره فایل:', url, error);
+            }
+        }
+
+        return response;
+
+    })().catch(error => {
+        console.warn('خطا در دریافت فایل:', url, error);
+        return new Response('', { status: 503 });
+    }));
+
+    return;
+}
 
     // ۳. فایل‌های داده‌ای: اول از اینترنت (برای دریافت سریع آپدیت‌ها)، اگر اینترنت قطع بود از کش
     if (url.includes('maintenance.json') || url.includes('/lessons/') || url.includes('/jozve/') || url.includes('stories.json') || url.includes('challenges.json') || url.includes('/challenges/')) {
